@@ -6,8 +6,14 @@ namespace A2_CBD_Projet
     {
         public static void Afficher(string role)
         {
+            // OBJECTIF : Proposer un menu administrateur avec des droits différents selon le rôle (principal ou secondaire)
+            //
+            // MECANISME :
+            // - Le rôle est transmis depuis AdminConnexion après authentification.
+            // - Certaines options sont accessibles uniquement si role == "principal"
             string choix = "";
 
+            // Boucle de menu : on reste dans l'espace admin tant que l'option "0" n'est pas choisie
             while (choix != "0")
             {
                 Console.Clear();
@@ -16,12 +22,12 @@ namespace A2_CBD_Projet
                 Console.WriteLine("1 - Gérer les demandes d'inscription");
                 Console.WriteLine("2 - Ajouter un cours");
 
-                // NOUVELLE OPTION
+                // Option supplémentaire : suppression de cours
                 Console.WriteLine("3 - Supprimer un cours");
 
                 if (role == "principal")
                 {
-                    // Décalage de l'option coach
+                    // Option coach réservée au rôle principal
                     Console.WriteLine("4 - Ajouter un coach");
                 }
 
@@ -29,6 +35,7 @@ namespace A2_CBD_Projet
                 Console.Write("Choix : ");
                 choix = Console.ReadLine();
 
+                // Dispatch des actions : MenuAdmin ne fait pas de SQL directement, il délègue à AdminService
                 switch (choix)
                 {
                     case "1":
@@ -36,12 +43,13 @@ namespace A2_CBD_Projet
                         break;
 
                     case "2":
+                        // Contrôle de droits au niveau "menu" pour éviter d'exposer une fonctionnalité non autorisée
                         if (role == "principal") AdminService.AjouterCours();
                         else Console.WriteLine("Droits insuffisants.");
                         break;
 
                     case "3":
-                        // On vérifie les droits pour la suppression aussi
+                        // Contrôle de droits identique pour la suppression
                         if (role == "principal") AdminService.SupprimerCours();
                         else Console.WriteLine("Droits insuffisants.");
                         break;
@@ -51,7 +59,9 @@ namespace A2_CBD_Projet
                         else Console.WriteLine("Droits insuffisants.");
                         break;
 
-                    case "0": break;
+                    case "0":
+                        // Sortie de la boucle => retour au programme principal
+                        break;
                 }
             }
         }

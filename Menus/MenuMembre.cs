@@ -6,11 +6,15 @@ namespace A2_CBD_Projet
     {
         public static void Afficher(int idMembre)
         {
-            // Menu membre :
-            // idMembre est passé en paramètre car il identifie le membre connecté
-            // Cet id sert ensuite pour réserver/annuler proprement en base
+            // OBJECTIF : Proposer un menu pour le membre connecté
+            //
+            // idMembre est passé en paramètre car il identifie de manière unique le membre connecté
+            // Cet identifiant est indispensable pour :
+            // - réserver un cours (INSERT avec id_membre)
+            // - annuler une réservation (DELETE filtré par id_membre)
             string choix = "";
 
+            // Boucle du menu membre : on reste dans l'espace membre tant que l'option 0 n'est pas choisie
             while (choix != "0")
             {
                 Console.Clear();
@@ -22,20 +26,18 @@ namespace A2_CBD_Projet
                 Console.Write("Choix : ");
                 choix = Console.ReadLine();
 
+                // Délégation au service de réservation : MenuMembre se contente d'orchestrer l'affichage et les appels
                 switch (choix)
                 {
                     case "1":
-                        // Affiche les cours existants (SELECT)
                         ReservationService.AfficherCours();
                         break;
 
                     case "2":
-                        // Réservation : nécessite l'id du membre connecté
                         ReservationService.Reserver(idMembre);
                         break;
 
                     case "3":
-                        // Annulation : nécessite aussi l'id du membre, pour empêcher de supprimer la réservation de quelqu'un d'autre
                         ReservationService.Annuler(idMembre);
                         break;
                 }

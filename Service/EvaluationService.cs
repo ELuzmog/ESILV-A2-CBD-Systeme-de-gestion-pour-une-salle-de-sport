@@ -5,14 +5,22 @@ namespace A2_CBD_Projet
 {
     class EvaluationService
     {
-        // Ici, chaque méthode correspond à un "rapport" simple :
-        // on ouvre une connexion, on exécute une requête SQL, on affiche le résultat, puis on ferme la connexion
+        // ROLE DE LA CLASSE
+        // Cette classe regroupe les "rapports" statistiques demandés
+        //
+        // Principe commun :
+        // - ouverture d'une connexion
+        // - exécution d'une requête SQL (agrégation, join, sous-requête, union...)
+        // - affichage en console
+        // - fermeture de la connexion
+        //
+        // Chaque méthode correspond à un type de requête requis dans les contraintes du projet
 
         // 1) COUNT
         public static void NbTotalMembres()
         {
-            // But : afficher le nombre total de membres en base
-            // Requête d'agrégation simple : COUNT(*)
+            // Objectif : afficher le nombre total de membres
+            // SQL : fonction d'agrégation COUNT(*)
             Console.Clear();
             ConsoleUtils.Ligne();
             Console.WriteLine("NB TOTAL DE MEMBRES");
@@ -25,7 +33,7 @@ namespace A2_CBD_Projet
             string sql = "SELECT COUNT(*) FROM Membre;";
             MySqlCommand cmd = new MySqlCommand(sql, cnx);
 
-            // ExecuteScalar : adapté quand la requête renvoie une seule valeur
+            // ExecuteScalar est adapté quand une seule valeur est renvoyée
             object result = cmd.ExecuteScalar();
             Console.WriteLine("Nombre total de membres : " + result);
 
@@ -36,8 +44,8 @@ namespace A2_CBD_Projet
         // 2) GROUP BY
         public static void StatutsMembres()
         {
-            // But : séparer les membres par statut (valide / en_attente)
-            // Requête : GROUP BY + COUNT
+            // Objectif : compter les membres par statut (valide / en_attente)
+            // SQL : GROUP BY + COUNT.
             Console.Clear();
             ConsoleUtils.Ligne();
             Console.WriteLine("MEMBRES PAR STATUT");
@@ -51,25 +59,26 @@ namespace A2_CBD_Projet
 
             MySqlCommand cmd = new MySqlCommand(sql, cnx);
 
-            // ExecuteReader car la requête renvoie plusieurs lignes (1 ligne par statut)
+            // ExecuteReader car plusieurs lignes (une par statut) sont renvoyées
             MySqlDataReader r = cmd.ExecuteReader();
 
             while (r.Read())
             {
-                // Colonne 0 : statut, colonne 1 : nombre
-                Console.WriteLine($"{r.GetString(0)} : {r.GetInt32(1)}");
+                Console.WriteLine(r.GetString(0) + " : " + r.GetInt32(1));
             }
 
             cnx.Close();
             ConsoleUtils.Pause();
         }
 
-        // 3) JOIN + COUNT : participation par cours
+        // 3) JOIN + COUNT
         public static void ParticipationParCours()
         {
-            // But : connaître le nombre de réservations par cours
-            // LEFT JOIN pour afficher aussi les cours avec 0 réservation
-            // GROUP BY pour regrouper par cours
+            // Objectif : connaître le nombre de réservations par cours
+            //
+            // Choix du LEFT JOIN :
+            // permet d'inclure les cours sans réservation (compteur à 0)
+            // GROUP BY : regroupe les réservations par cours
             Console.Clear();
             ConsoleUtils.Ligne();
             Console.WriteLine("PARTICIPATION PAR COURS");
@@ -86,22 +95,22 @@ namespace A2_CBD_Projet
 
             while (r.Read())
             {
-                Console.WriteLine($"{r.GetInt32(0)} - {r.GetString(1)} : {r.GetInt64(2)} réservation(s)");
+                Console.WriteLine(r.GetInt32(0) + " - " + r.GetString(1) + " : " + r.GetInt64(2) + " réservation(s)");
             }
 
             cnx.Close();
             ConsoleUtils.Pause();
         }
 
-        // 4) Coachs les plus suivis (JOIN + COUNT)
+        // 4) JOIN + COUNT : coachs les plus suivis
         public static void CoachsLesPlusSuivis()
         {
-            // But : savoir quels coachs sont les plus suivis via les réservations
+            // Objectif : déterminer quels coachs sont les plus suivis
             //
-            // Logique :
-            // - Un coach anime des cours (Coach -> Cours)
-            // - Les membres réservent des cours (Cours -> Reservation)
-            // Donc on relie Coach -> Cours -> Reservation, puis on compte
+            // Logique relationnelle :
+            // Coach -> Cours (un coach anime plusieurs cours)
+            // Cours -> Reservation (un cours peut avoir plusieurs réservations)
+            // On compte ensuite les réservations associées aux cours d'un coach
             Console.Clear();
             ConsoleUtils.Ligne();
             Console.WriteLine("COACHS LES PLUS SUIVIS");
@@ -118,7 +127,7 @@ namespace A2_CBD_Projet
 
             while (r.Read())
             {
-                Console.WriteLine($"{r.GetInt32(0)} - {r.GetString(1)} {r.GetString(2)} : {r.GetInt64(3)} réservation(s)");
+                Console.WriteLine(r.GetInt32(0) + " - " + r.GetString(1) + " " + r.GetString(2) + " : " + r.GetInt64(3) + " réservation(s)");
             }
 
             cnx.Close();
@@ -128,8 +137,8 @@ namespace A2_CBD_Projet
         // 5) LEFT JOIN : cours sans réservation
         public static void CoursSansReservation()
         {
-            // But : lister les cours qui n'ont aucune réservation
-            // Technique : LEFT JOIN + filtre sur les valeurs NULL côté réservation
+            // Objectif : lister les cours sans aucune réservation
+            // Technique : LEFT JOIN + condition "R.id_reservation IS NULL"
             Console.Clear();
             ConsoleUtils.Ligne();
             Console.WriteLine("COURS SANS RESERVATION");
@@ -149,10 +158,9 @@ namespace A2_CBD_Projet
             while (r.Read())
             {
                 vide = false;
-                Console.WriteLine($"{r.GetInt32(0)} - {r.GetString(1)}");
+                Console.WriteLine(r.GetInt32(0) + " - " + r.GetString(1));
             }
 
-            // Si aucune ligne, on le dit clairement
             if (vide)
             {
                 Console.WriteLine("Tous les cours ont au moins une réservation");
@@ -162,11 +170,11 @@ namespace A2_CBD_Projet
             ConsoleUtils.Pause();
         }
 
-        // 6) SOUS-REQUETE : membres qui ont réservé au moins une fois
+        // 6) SOUS-REQUETE
         public static void MembresAyantReserve()
         {
-            // But : afficher les membres qui apparaissent dans Reservation
-            // On utilise une sous-requête IN pour respecter la contrainte "sous-requête"
+            // Objectif : afficher les membres ayant réservé au moins une fois
+            // Sous-requête IN : respecte la contrainte "sous-requête" imposée
             Console.Clear();
             ConsoleUtils.Ligne();
             Console.WriteLine("MEMBRES AYANT RESERVE");
@@ -186,7 +194,7 @@ namespace A2_CBD_Projet
             while (r.Read())
             {
                 vide = false;
-                Console.WriteLine($"{r.GetInt32(0)} - {r.GetString(1)} {r.GetString(2)}");
+                Console.WriteLine(r.GetInt32(0) + " - " + r.GetString(1) + " " + r.GetString(2));
             }
 
             if (vide)
@@ -201,8 +209,8 @@ namespace A2_CBD_Projet
         // 7) UNION : requête ensembliste
         public static void UnionNomsMembresEtCoachs()
         {
-            // But : exemple de requête ensembliste (UNION) demandée
-            // On regroupe tous les noms (membres + coachs) sans doublons
+            // Objectif : exemple de requête ensembliste
+            // UNION permet de fusionner deux résultats en supprimant les doublons
             Console.Clear();
             ConsoleUtils.Ligne();
             Console.WriteLine("UNION : NOMS MEMBRES + COACHS");

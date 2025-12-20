@@ -6,13 +6,14 @@ namespace A2_CBD_Projet
     {
         public static void Afficher()
         {
-            // Menu "Évaluation / Statistiques" :
-            // On propose des indicateurs demandés par le sujet :
-            // - infos membres (COUNT, GROUP BY)
-            // - participation aux cours (JOIN, LEFT JOIN)
-            // - coachs les plus suivis
+            // OBJECTIF : Regrouper les statistiques / indicateurs demandés par le sujet
+            //
+            // Chaque choix appelle une méthode d'EvaluationService et chaque méthode correspond à une requête SQL typée :
+            // - COUNT
+            // - GROUP BY
+            // - JOIN / LEFT JOIN
             // - sous-requête
-            // - union (ensembliste)
+            // - requête ensembliste (UNION)
             string choix;
 
             do
@@ -22,6 +23,7 @@ namespace A2_CBD_Projet
                 Console.WriteLine("EVALUATION / STATISTIQUES");
                 ConsoleUtils.Ligne();
                 Console.WriteLine();
+
                 Console.WriteLine("1 - Nb total de membres (COUNT)");
                 Console.WriteLine("2 - Nb membres validés / en attente (GROUP BY)");
                 Console.WriteLine("3 - Participation par cours (JOIN + COUNT)");
@@ -33,10 +35,9 @@ namespace A2_CBD_Projet
                 Console.WriteLine("0 - Retour");
                 Console.WriteLine();
 
-                // LireTexte : évite le "choix vide"
+                // Lecture sécurisée : empêche une valeur vide.
                 choix = ConsoleUtils.LireTexte("Votre choix : ");
 
-                // Chaque option appelle une requête SQL différente dans EvaluationService.
                 switch (choix)
                 {
                     case "1":

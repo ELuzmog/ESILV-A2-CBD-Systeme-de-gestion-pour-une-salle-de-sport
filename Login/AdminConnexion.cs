@@ -7,24 +7,34 @@ namespace A2_CBD_Projet
     {
         public static void Connexion()
         {
-            // Ecran de connexion pour les administrateurs (principal / secondaire)
-            // Le rôle est récupéré en base, puis on ouvre le menu admin avec les bons droits
+            // OBJECTIF : Proposer un écran de connexion administrateur
+            //
+            // PRINCIPLE :
+            // - On vérifie le couple (login, mot de passe) dans la table Administrateur
+            // - Si l'authentification réussit, on récupère le champ "role" (principal/secondaire)
+            // - Ensuite, on ouvre le MenuAdmin en lui transmettant le rôle pour gérer les droits
+
             Console.Clear();
             ConsoleUtils.Ligne();
             Console.WriteLine(" CONNEXION ADMIN");
             ConsoleUtils.Ligne();
             Console.WriteLine();
 
-            // On force un login + mdp non vides (sinon l'utilisateur "valide" sans rien taper)
+            // Saisie sécurisée : LireTexte impose une saisie non vide, afin d'éviter un login/mdp vides
             string login = ConsoleUtils.LireTexte("Login : ");
             string mdp = ConsoleUtils.LireTexte("Mot de passe : ");
 
-            // Connexion à la base via la méthode centralisée Database.GetConnection()
+            // Connexion technique à MySQL via la méthode centralisée
+            // L'utilisateur MySQL (Uid/Pwd) est défini dans Database.cs
             MySqlConnection cnx = Database.GetConnection();
 
             try
             {
-                // On ouvre la connexion : c'est ici que ça peut échouer (mauvais mot de passe MySQL, serveur non lancé, etc.)
+                // Point sensible : cnx.Open() peut échouer si :
+                // - serveur MySQL arrêté
+                // - identifiants MySQL incorrects
+                // - base absente
+                // - problème réseau/port
                 cnx.Open();
             }
             catch (Exception ex)
@@ -35,33 +45,30 @@ namespace A2_CBD_Projet
                 return;
             }
 
-            // Requête d'authentification admin :
-            // - On cherche la ligne correspondante login/mdp
-            // - On récupère le champ role (principal ou secondaire)
-            // Important : paramètres SQL pour éviter concaténation (plus propre et évite injection)
-            string sql = @"SELECT role
-                           FROM Administrateur
-                           WHERE login=@login
-                           AND mot_de_passe=@mdp";
+            // Authentification via requête paramétrée :
+            // - On évite la concaténation de chaînes (plus propre et plus sûr)
+            // - On récupère uniquement "role" car c'est la donnée utile pour l'autorisation
+            string sql = @"SELECT role FROM Administrateur WHERE login=@login AND mot_de_passe=@mdp";
 
             MySqlCommand cmd = new MySqlCommand(sql, cnx);
             cmd.Parameters.AddWithValue("@login", login);
             cmd.Parameters.AddWithValue("@mdp", mdp);
 
-            // ExecuteReader car on veut lire une éventuelle ligne résultat
+            // ExecuteReader : on attend potentiellement une ligne résultat
             MySqlDataReader r = cmd.ExecuteReader();
 
             if (r.Read())
             {
-                // Si on a une ligne, l'authentification est validée
-                // On récupère le rôle, puis on ouvre le menu admin
+                // Une ligne trouvée => identifiants corrects
+                // Le rôle sert ensuite à afficher/masquer certaines actions
                 string role = r.GetString(0);
+
                 cnx.Close();
                 MenuAdmin.Afficher(role);
             }
             else
             {
-                // Sinon : identifiants incorrects
+                // Aucune ligne => identifiants invalides
                 cnx.Close();
                 Console.WriteLine("\nIdentifiants incorrects...");
                 ConsoleUtils.Pause();
