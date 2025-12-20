@@ -7,56 +7,95 @@ namespace A2_CBD_Projet
     {
         public static void ValiderInscriptions()
         {
-            // Objectif : valider les membres "en_attente" en les passant à "valide"
-            // C'est la fonctionnalité "valider inscription"
+            MySqlConnection cnx = Database.GetConnection();
+            cnx.Open();
+            string sql = "UPDATE Membre SET statut_inscription='valide' WHERE statut_inscription='en_attente'";
+            MySqlCommand cmd = new MySqlCommand(sql, cnx);
+            int nb = cmd.ExecuteNonQuery();
+            cnx.Close();
+
+            // Concaténation classique
+            Console.WriteLine(nb + " inscription(s) validée(s).");
+            ConsoleUtils.Pause();
+        }
+
+        public static void AjouterCoach()
+        {
+            Console.Clear();
+            ConsoleUtils.AfficherTitre("AJOUTER UN COACH");
+
+            string nom = ConsoleUtils.LireTexte("Nom : ");
+            string prenom = ConsoleUtils.LireTexte("Prénom : ");
+            string spe = ConsoleUtils.LireTexte("Spécialité : ");
+            string tel = ConsoleUtils.LireTexte("Téléphone : ");
+
             MySqlConnection cnx = Database.GetConnection();
             cnx.Open();
 
-            // Requête UPDATE simple : on valide tous ceux qui sont en attente
-            string sql = "UPDATE Membre SET statut_inscription='valide' WHERE statut_inscription='en_attente'";
+            string sql = "INSERT INTO Coach (nom, prenom, specialite, telephone) VALUES (@n, @p, @s, @t)";
             MySqlCommand cmd = new MySqlCommand(sql, cnx);
-            cmd.ExecuteNonQuery();
+            cmd.Parameters.AddWithValue("@n", nom);
+            cmd.Parameters.AddWithValue("@p", prenom);
+            cmd.Parameters.AddWithValue("@s", spe);
+            cmd.Parameters.AddWithValue("@t", tel);
 
+            cmd.ExecuteNonQuery();
             cnx.Close();
-            Console.WriteLine("Inscriptions validées.");
-            Console.ReadKey();
+
+            Console.WriteLine("Nouveau coach ajouté avec succès.");
+            ConsoleUtils.Pause();
         }
 
         public static void AjouterCours()
         {
-            // Ajout d'un cours
-            // Ici on demande les champs essentiels : nom, horaire, capacité
-            // Le reste (description, coach) est simplifié
-            Console.Write("Nom : ");
-            string nom = Console.ReadLine();
+            Console.Clear();
+            ConsoleUtils.AfficherTitre("AJOUTER UN COURS");
 
-            Console.Write("Horaire : ");
-            string horaire = Console.ReadLine();
-
-            Console.Write("Capacité : ");
-            int cap = int.Parse(Console.ReadLine());
+            string nom = ConsoleUtils.LireTexte("Nom du cours : ");
+            string desc = ConsoleUtils.LireTexte("Description : ");
+            string horaire = ConsoleUtils.LireTexte("Horaire : ");
+            int cap = ConsoleUtils.LireEntier("Capacité max : ");
 
             MySqlConnection cnx = Database.GetConnection();
             cnx.Open();
 
-            // Insertion dans Cours :
-            // - id auto-incrémenté : NULL
-            // - description mise à '' (vide) pour rester simple
-            // - id_coach fixé à 1 (simplification)
-            string sql = @"INSERT INTO Cours
-                           VALUES (NULL, @nom, '', @horaire, @cap, 1)";
+            Console.WriteLine();
+            Console.WriteLine("--- Choix du Coach ---");
+            string sqlCoachs = "SELECT id_coach, nom, prenom, specialite FROM Coach";
+            MySqlCommand cmdList = new MySqlCommand(sqlCoachs, cnx);
+            MySqlDataReader r = cmdList.ExecuteReader();
+            while (r.Read())
+            {
+                // Concaténation classique
+                Console.WriteLine(r.GetInt32(0) + " : " + r.GetString(1) + " " + r.GetString(2) + " (" + r.GetString(3) + ")");
+            }
+            r.Close();
+            Console.WriteLine();
+
+            int idCoach = ConsoleUtils.LireEntier("ID du Coach responsable : ");
+
+            string sql = @"INSERT INTO Cours (nom, description, horaire, capacite_max, id_coach)
+                           VALUES (@nom, @desc, @horaire, @cap, @idc)";
+
             MySqlCommand cmd = new MySqlCommand(sql, cnx);
-            
-            // Paramètres : évite les concaténations et rend la requête plus "propre"
             cmd.Parameters.AddWithValue("@nom", nom);
+            cmd.Parameters.AddWithValue("@desc", desc);
             cmd.Parameters.AddWithValue("@horaire", horaire);
             cmd.Parameters.AddWithValue("@cap", cap);
+            cmd.Parameters.AddWithValue("@idc", idCoach);
 
-            cmd.ExecuteNonQuery();
+            try
+            {
+                cmd.ExecuteNonQuery();
+                Console.WriteLine("Cours ajouté avec succès.");
+            }
+            catch
+            {
+                Console.WriteLine("Erreur : L'ID Coach n'existe probablement pas.");
+            }
+
             cnx.Close();
-
-            Console.WriteLine("Cours ajouté.");
-            Console.ReadKey();
+            ConsoleUtils.Pause();
         }
     }
 }

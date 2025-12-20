@@ -7,71 +7,113 @@ namespace A2_CBD_Projet
     {
         public static void AfficherCours()
         {
-            // Objectif : afficher tous les cours disponibles
-            // On fait un SELECT simple sur la table Cours
             MySqlConnection cnx = Database.GetConnection();
             cnx.Open();
 
-            string sql = "SELECT id_cours, nom, horaire FROM Cours";
-            MySqlCommand cmd = new MySqlCommand(sql, cnx);
+            string sql = @"SELECT C.id_cours, C.nom, C.horaire, C.capacite_max, COUNT(R.id_reservation) 
+                           FROM Cours C 
+                           LEFT JOIN Reservation R ON C.id_cours = R.id_cours 
+                           GROUP BY C.id_cours, C.nom, C.horaire, C.capacite_max";
 
-            // ExecuteReader : utilisé quand on récupère plusieurs lignes
+            MySqlCommand cmd = new MySqlCommand(sql, cnx);
             MySqlDataReader r = cmd.ExecuteReader();
 
-            Console.WriteLine("Cours disponibles :");
+            ConsoleUtils.AfficherTitre("PLANNING DES COURS");
+
+            // Format classique pour String.Format
+            string format = "| {0,-4} | {1,-22} | {2,-15} | {3,-12} |";
+
+            ConsoleUtils.AfficherEnteteTableau(format, "ID", "NOM DU COURS", "HORAIRE", "DISPONIBILITE");
+
             while (r.Read())
             {
-                // r.GetInt32(0) -> id_cours
-                // r.GetString(1) -> nom
-                // r.GetString(2) -> horaire
-                Console.WriteLine($"{r.GetInt32(0)} - {r.GetString(1)} ({r.GetString(2)})");
+                int id = r.GetInt32(0);
+                string nom = r.GetString(1);
+                string horaire = r.GetString(2);
+                int max = r.GetInt32(3);
+                long actu = r.GetInt64(4);
+                long places = max - actu;
+
+                string dispo = "";
+
+                // Remplacement de l'opérateur ternaire (?) par un if/else classique
+                if (places > 0)
+                {
+                    dispo = places + " places";
+                }
+                else
+                {
+                    dispo = "COMPLET";
+                }
+
+                // Affichage formaté sans $
+                Console.WriteLine(String.Format(format, id, nom, horaire, dispo));
             }
 
-            // On ferme la connexion après lecture
+            ConsoleUtils.Ligne();
             cnx.Close();
-
-            // Pause simple pour laisser le temps de lire
-            Console.ReadKey();
+            ConsoleUtils.Pause();
         }
 
         public static void Reserver(int idMembre)
         {
-            // Objectif : ajouter une réservation pour le membre connecté
-            // idMembre est passé en paramètre depuis MenuMembre (membre déjà authentifié)
             Console.Clear();
-            ConsoleUtils.Ligne();
-            Console.WriteLine("RESERVATION");
-            ConsoleUtils.Ligne();
-            Console.WriteLine();
+            ConsoleUtils.AfficherTitre("RESERVATION");
 
-            // On demande l'id du cours à réserver et on sécurise l'entrée (entier)
             int idCours = ConsoleUtils.LireEntier("ID du cours à réserver : ");
 
             MySqlConnection cnx = Database.GetConnection();
             cnx.Open();
 
-            // INSERT sur Reservation :
-            // - id_reservation = NULL (auto-incrément)
-            // - date_reservation = CURDATE() (date du jour côté SQL)
-            // - id_membre et id_cours viennent de l'utilisateur
-            string sql = @"INSERT INTO Reservation
-                   VALUES (NULL, CURDATE(), @idm, @idc)";
+            // 1. VERIFICATION CAPACITE
+            string sqlCheck = @"SELECT C.capacite_max, COUNT(R.id_reservation) 
+                                FROM Cours C 
+                                LEFT JOIN Reservation R ON C.id_cours = R.id_cours 
+                                WHERE C.id_cours = @idc
+                                GROUP BY C.id_cours";
 
-            MySqlCommand cmd = new MySqlCommand(sql, cnx);
-            cmd.Parameters.AddWithValue("@idm", idMembre);
-            cmd.Parameters.AddWithValue("@idc", idCours);
+            MySqlCommand cmdCheck = new MySqlCommand(sqlCheck, cnx);
+            cmdCheck.Parameters.AddWithValue("@idc", idCours);
+
+            MySqlDataReader r = cmdCheck.ExecuteReader();
+
+            if (r.Read())
+            {
+                int max = r.GetInt32(0);
+                long actu = r.GetInt64(1);
+                r.Close();
+
+                if (actu >= max)
+                {
+                    Console.WriteLine("Erreur : Ce cours est complet !");
+                    cnx.Close();
+                    ConsoleUtils.Pause();
+                    return;
+                }
+            }
+            else
+            {
+                r.Close();
+                Console.WriteLine("Erreur : Ce cours n'existe pas.");
+                cnx.Close();
+                ConsoleUtils.Pause();
+                return;
+            }
+
+            // 2. INSERTION
+            string sqlInsert = "INSERT INTO Reservation VALUES (NULL, CURDATE(), @idm, @idc)";
+            MySqlCommand cmdInsert = new MySqlCommand(sqlInsert, cnx);
+            cmdInsert.Parameters.AddWithValue("@idm", idMembre);
+            cmdInsert.Parameters.AddWithValue("@idc", idCours);
 
             try
             {
-                // ExecuteNonQuery car INSERT (pas de résultat à lire)
-                cmd.ExecuteNonQuery();
-                Console.WriteLine("Réservation effectuée !");
+                cmdInsert.ExecuteNonQuery();
+                Console.WriteLine("Réservation effectuée avec succès !");
             }
             catch
             {
-                // Si l'idCours n'existe pas, MySQL renverra une erreur de clé étrangère
-                // Autre cas possible : si plus tard on ajoute une contrainte d'unicité, ça pourrait aussi déclencher une erreur "déjà réservé"
-                Console.WriteLine("Erreur : cours inexistant ou déjà réservé...");
+                Console.WriteLine("Erreur lors de la réservation (Déjà réservé ?)");
             }
 
             cnx.Close();
@@ -80,49 +122,50 @@ namespace A2_CBD_Projet
 
         public static void Annuler(int idMembre)
         {
-            // Objectif : permettre au membre connecté d'annuler UNE de ses réservations.
-            // On sécurise la saisie de l'identifiant de réservation pour éviter les erreurs de type.
             Console.Clear();
-            ConsoleUtils.Ligne();
-            Console.WriteLine("ANNULATION DE RESERVATION");
-            ConsoleUtils.Ligne();
-            Console.WriteLine();
-
-            // Lecture sécurisée de l'identifiant de réservation
-            // LireEntier empêche le programme de planter si l'utilisateur tape autre chose qu'un nombre.
-            int idReservation = ConsoleUtils.LireEntier("ID de la réservation à annuler : ");
+            ConsoleUtils.AfficherTitre("ANNULATION");
 
             MySqlConnection cnx = Database.GetConnection();
             cnx.Open();
 
-            // Requête DELETE :
-            // - id_reservation : identifie la réservation
-            // - id_membre : garantit qu'un membre ne peut supprimer QUE ses propres réservations
-            string sql = @"DELETE FROM Reservation
-                   WHERE id_reservation = @id
-                   AND id_membre = @idm";
+            Console.WriteLine("Vos réservations actuelles :");
+            string sqlList = @"SELECT R.id_reservation, C.nom, C.horaire 
+                               FROM Reservation R 
+                               JOIN Cours C ON R.id_cours = C.id_cours 
+                               WHERE R.id_membre = @idm";
 
-            MySqlCommand cmd = new MySqlCommand(sql, cnx);
-            cmd.Parameters.AddWithValue("@id", idReservation);
-            cmd.Parameters.AddWithValue("@idm", idMembre);
+            MySqlCommand cmdList = new MySqlCommand(sqlList, cnx);
+            cmdList.Parameters.AddWithValue("@idm", idMembre);
+            MySqlDataReader r = cmdList.ExecuteReader();
 
-            // ExecuteNonQuery renvoie le nombre de lignes affectées
-            int nbLignes = cmd.ExecuteNonQuery();
+            while (r.Read())
+            {
+                // Concaténation classique (+)
+                Console.WriteLine("ID Resa : " + r.GetInt32(0) + " - " + r.GetString(1) + " (" + r.GetString(2) + ")");
+            }
+            r.Close();
+            Console.WriteLine();
 
+            int idReservation = ConsoleUtils.LireEntier("ID de la réservation à annuler : ");
+
+            string sqlDelete = "DELETE FROM Reservation WHERE id_reservation = @id AND id_membre = @idm";
+            MySqlCommand cmdDelete = new MySqlCommand(sqlDelete, cnx);
+            cmdDelete.Parameters.AddWithValue("@id", idReservation);
+            cmdDelete.Parameters.AddWithValue("@idm", idMembre);
+
+            int nb = cmdDelete.ExecuteNonQuery();
             cnx.Close();
 
-            // Si aucune ligne n'a été supprimée, soit l'id est incorrect, soit la réservation n'appartient pas au membre connecté
-            if (nbLignes == 0)
+            if (nb == 0)
             {
-                Console.WriteLine("Aucune réservation trouvée avec cet identifiant...");
+                Console.WriteLine("Aucune réservation trouvée.");
             }
             else
             {
-                Console.WriteLine("Réservation annulée avec succès !");
+                Console.WriteLine("Réservation annulée.");
             }
 
             ConsoleUtils.Pause();
         }
-
     }
 }

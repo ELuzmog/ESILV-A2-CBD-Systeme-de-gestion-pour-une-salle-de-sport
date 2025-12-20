@@ -6,16 +6,21 @@ namespace A2_CBD_Projet
     {
         public static void Afficher(string role)
         {
-            // Menu admin : même menu pour tous, mais certaines actions sont réservées à l'admin principal (contrôle sur "role")
             string choix = "";
 
-            // Boucle tant que l'utilisateur ne tape pas "0"
             while (choix != "0")
             {
                 Console.Clear();
-                Console.WriteLine("=== ESPACE ADMIN ===");
+                // Remplacement de $ par concaténation +
+                Console.WriteLine("=== ESPACE ADMIN (" + role.ToUpper() + ") ===");
                 Console.WriteLine("1 - Valider inscriptions");
                 Console.WriteLine("2 - Ajouter un cours");
+
+                if (role == "principal")
+                {
+                    Console.WriteLine("3 - Ajouter un coach");
+                }
+
                 Console.WriteLine("0 - Déconnexion");
                 Console.Write("Choix : ");
                 choix = Console.ReadLine();
@@ -23,15 +28,24 @@ namespace A2_CBD_Projet
                 switch (choix)
                 {
                     case "1":
-                        // Action autorisée pour principal et secondaire
                         AdminService.ValiderInscriptions();
                         break;
 
                     case "2":
-                        // Ajout de cours seulement pour admin principal
-                        // Si secondaire, on ne fait rien (et on ne lui affiche pas d'erreur ici)
                         if (role == "principal")
                             AdminService.AjouterCours();
+                        else
+                            Console.WriteLine("Droits insuffisants.");
+                        break;
+
+                    case "3":
+                        if (role == "principal")
+                            AdminService.AjouterCoach();
+                        else
+                            Console.WriteLine("Droits insuffisants.");
+                        break;
+
+                    case "0":
                         break;
                 }
             }

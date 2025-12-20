@@ -7,6 +7,7 @@ USE SalleDeSport;
 -- Ce sont les comptes "métier" utilisés par l'interface C# (AdminConnexion.cs), et NON les utilisateurs MySQL
 INSERT INTO Administrateur VALUES
 (NULL, 'PHAM', 'Joseph', 'jpham', 'pass', 'principal'),
+(NULL, 'HOUARD', 'Alexandre', 'ahouard', 'pass', 'principal'),
 (NULL, 'OHAYON', 'Eliot', 'eohayon', 'pass', 'secondaire');
 
 
