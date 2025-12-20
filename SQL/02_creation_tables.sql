@@ -1,6 +1,5 @@
 -- Table MEMBRE :
--- Contient les informations d'inscription (nom, email, etc.)
--- + statut_inscription pour gérer la validation par l'admin
+-- Contient les informations d'inscription (nom, email, etc.) + statut_inscription pour gérer la validation par l'admin
 CREATE TABLE Membre (
     id_membre INT AUTO_INCREMENT PRIMARY KEY,
     nom VARCHAR(50) NOT NULL,

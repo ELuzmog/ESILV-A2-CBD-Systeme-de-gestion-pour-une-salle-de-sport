@@ -1,10 +1,10 @@
--- Objectif : insérer des données cohérentes pour tester l'application
+-- Objectif : insérer des données cohérentes pour tester l'application C#
 -- On se place d'abord dans la base
 USE SalleDeSport;
 
 
 -- ADMINISTRATEURS
--- Ce sont les comptes "métier" utilisés par l'interface C# (AdminConnexion.cs), et NON les utilisateurs MySQL
+-- Ce sont les comptes "métier" utilisés par l'interface C# (AdminConnexion.cs) et NON les utilisateurs MySQL
 INSERT INTO Administrateur VALUES
 (NULL, 'PHAM', 'Joseph', 'jpham', 'pass', 'principal'),
 (NULL, 'HOUARD', 'Alexandre', 'ahouard', 'pass', 'principal'),
@@ -39,11 +39,12 @@ INSERT INTO Cours VALUES
 -- Membres "valide" : peuvent se connecter et réserver (MembreConnexion.cs impose 'valide')
 INSERT INTO Membre VALUES
 (NULL, 'PHAM', 'Joseph', 'joseph.pham@mail.com', '0611111111', 'Paris', CURDATE(), 'valide', 'pass'),
-(NULL, 'DUPONT', 'Alice', 'alice.dupont@mail.com', '0611111112', 'Nanterre', CURDATE(), 'valide', 'pass'),
-(NULL, 'MARTIN', 'Thomas', 'thomas.martin@mail.com', '0611111113', 'Courbevoie', CURDATE(), 'valide', 'pass'),
-(NULL, 'LEGRAND', 'Sophie', 'sophie.legrand@mail.com', '0611111114', 'Puteaux', CURDATE(), 'valide', 'pass');
+(NULL, 'HOUARD', 'Alexandre', 'alexandre.houardm@mail.com', '0611111112', 'Paris', CURDATE(), 'valide', 'pass'),
+(NULL, 'DUPONT', 'Alice', 'alice.dupont@mail.com', '0611111113', 'Nanterre', CURDATE(), 'valide', 'pass'),
+(NULL, 'MARTIN', 'Thomas', 'thomas.martin@mail.com', '0611111114', 'Courbevoie', CURDATE(), 'valide', 'pass'),
+(NULL, 'LEGRAND', 'Sophie', 'sophie.legrand@mail.com', '0611111115', 'Puteaux', CURDATE(), 'valide', 'pass');
 
--- Membres "en_attente" : existent mais ne peuvent pas se connecter avant validation admin.
+-- Membres "en_attente" : existent mais ne peuvent pas se connecter avant validation admin
 INSERT INTO Membre VALUES
 (NULL, 'OHAYON', 'Eliot', 'eliot.ohayon@mail.com', '0622222222', 'La Défense', CURDATE(), 'en_attente', 'pass'),
 (NULL, 'MOREAU', 'Lucas', 'lucas.moreau@mail.com', '0622222223', 'Paris', CURDATE(), 'en_attente', 'pass');

@@ -1,7 +1,7 @@
 USE SalleDeSport;
 
 -- =========================
--- SUPPRESSION DES DONNÉES
+-- SUPPRESSION DES DONNEES
 -- =========================
 -- Ordre important à cause des clés étrangères
 
@@ -17,6 +17,7 @@ DELETE FROM Administrateur;
 
 INSERT INTO Administrateur VALUES
 (NULL, 'PHAM', 'Joseph', 'jpham', 'pass', 'principal'),
+(NULL, 'HOUARD', 'Alexandre', 'ahouard', 'pass', 'principal'),
 (NULL, 'OHAYON', 'Eliot', 'eohayon', 'pass', 'secondaire');
 
 -- =========================
@@ -54,9 +55,10 @@ INSERT INTO Cours VALUES
 -- Membres validés (peuvent se connecter et réserver)
 INSERT INTO Membre VALUES
 (NULL, 'PHAM', 'Joseph', 'joseph.pham@mail.com', '0611111111', 'Paris', CURDATE(), 'valide', 'pass'),
-(NULL, 'DUPONT', 'Alice', 'alice.dupont@mail.com', '0611111112', 'Nanterre', CURDATE(), 'valide', 'pass'),
-(NULL, 'MARTIN', 'Thomas', 'thomas.martin@mail.com', '0611111113', 'Courbevoie', CURDATE(), 'valide', 'pass'),
-(NULL, 'LEGRAND', 'Sophie', 'sophie.legrand@mail.com', '0611111114', 'Puteaux', CURDATE(), 'valide', 'pass');
+(NULL, 'HOUARD', 'Alexandre', 'alexandre.houardm@mail.com', '0611111112', 'Paris', CURDATE(), 'valide', 'pass'),
+(NULL, 'DUPONT', 'Alice', 'alice.dupont@mail.com', '0611111113', 'Nanterre', CURDATE(), 'valide', 'pass'),
+(NULL, 'MARTIN', 'Thomas', 'thomas.martin@mail.com', '0611111114', 'Courbevoie', CURDATE(), 'valide', 'pass'),
+(NULL, 'LEGRAND', 'Sophie', 'sophie.legrand@mail.com', '0611111115', 'Puteaux', CURDATE(), 'valide', 'pass');
 
 -- Membres en attente (ne peuvent pas se connecter)
 INSERT INTO Membre VALUES

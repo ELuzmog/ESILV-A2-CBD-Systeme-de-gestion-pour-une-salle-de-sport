@@ -1,4 +1,4 @@
--- Objectif : créer des utilisateurs MySQL, qui serviront à se connecter depuis l'application C#
+-- Objectif : créer des utilisateurs MySQL, qui serviront à se connecter depuis la partie C#
 
 -- On supprime d'abord les comptes si ils existent déjà, pour pouvoir relancer le script sans erreur
 DROP USER IF EXISTS 'admin_principal'@'localhost';
