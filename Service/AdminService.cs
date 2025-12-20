@@ -267,5 +267,108 @@ namespace A2_CBD_Projet
             ConsoleUtils.Pause();
         }
 
+
+        public static void SupprimerCours()
+        {
+            Console.Clear();
+            ConsoleUtils.AfficherTitre("SUPPRIMER UN COURS");
+
+            MySqlConnection cnx = Database.GetConnection();
+            cnx.Open();
+
+            // ETAPE 1 : AFFICHER LES COURS AVEC LE NOM DU COACH
+            Console.WriteLine("Voici la liste des cours actuels :");
+            Console.WriteLine("------------------------------------------------");
+
+            // Requête avec jointure pour avoir le nom du coach (plus lisible)
+            string sqlAffiche = "SELECT C.id_cours, C.nom, C.horaire, Co.nom " +
+                                "FROM Cours C " +
+                                "JOIN Coach Co ON C.id_coach = Co.id_coach " +
+                                "ORDER BY C.id_cours";
+
+            MySqlCommand cmdAffiche = new MySqlCommand(sqlAffiche, cnx);
+            MySqlDataReader r = cmdAffiche.ExecuteReader();
+
+            // Liste pour vérifier que l'ID existe
+            List<int> idsExistants = new List<int>();
+
+            while (r.Read())
+            {
+                int idCourant = r.GetInt32(0);
+                idsExistants.Add(idCourant);
+
+                // Affichage sans le signe $ (concaténation classique)
+                Console.WriteLine("ID [" + idCourant + "] : " + r.GetString(1));
+                Console.WriteLine("           Horaire : " + r.GetString(2) + " | Coach : " + r.GetString(3));
+                Console.WriteLine("------------------------------------------------");
+            }
+            r.Close();
+
+            if (idsExistants.Count == 0)
+            {
+                Console.WriteLine("Aucun cours à supprimer.");
+                cnx.Close();
+                ConsoleUtils.Pause();
+                return;
+            }
+
+            // ETAPE 2 : CHOISIR LE COURS
+            Console.WriteLine();
+            Console.WriteLine("Tapez '0' pour annuler.");
+            int idChoisi = ConsoleUtils.LireEntier("Entrez l'ID du cours à supprimer : ");
+
+            if (idChoisi == 0)
+            {
+                cnx.Close();
+                return;
+            }
+
+            if (!idsExistants.Contains(idChoisi))
+            {
+                Console.WriteLine("Erreur : Cet ID n'existe pas.");
+                cnx.Close();
+                ConsoleUtils.Pause();
+                return;
+            }
+
+            // ETAPE 3 : CONFIRMATION ET SUPPRESSION
+            Console.WriteLine();
+            Console.WriteLine("/!\\ ATTENTION /!\\");
+            Console.WriteLine("Supprimer ce cours annulera toutes les réservations liées.");
+            Console.Write("Confirmer la suppression ? (O/N) : ");
+            string confirm = Console.ReadLine();
+
+            if (confirm == "O" || confirm == "o")
+            {
+                try
+                {
+                    // A. Supprimer d'abord les réservations (Clé étrangère)
+                    string sqlDelRes = "DELETE FROM Reservation WHERE id_cours = @id";
+                    MySqlCommand cmdDelRes = new MySqlCommand(sqlDelRes, cnx);
+                    cmdDelRes.Parameters.AddWithValue("@id", idChoisi);
+                    cmdDelRes.ExecuteNonQuery();
+
+                    // B. Supprimer le cours
+                    string sqlDelCours = "DELETE FROM Cours WHERE id_cours = @id";
+                    MySqlCommand cmdDelCours = new MySqlCommand(sqlDelCours, cnx);
+                    cmdDelCours.Parameters.AddWithValue("@id", idChoisi);
+                    cmdDelCours.ExecuteNonQuery();
+
+                    Console.WriteLine("Succès : Le cours et ses réservations ont été supprimés.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Erreur lors de la suppression : " + ex.Message);
+                }
+            }
+            else
+            {
+                Console.WriteLine("Opération annulée.");
+            }
+
+            cnx.Close();
+            ConsoleUtils.Pause();
+        }
+
     }
 }
