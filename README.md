@@ -1,49 +1,73 @@
-# 🏋️ Gestion Salle de Sport (Console App)
+# Gestion d'une salle de sport
 
-Application de gestion administrative et de réservation pour une salle de sport, développée en C# avec une base de données MySQL.
+![C#](https://img.shields.io/badge/C%23-.NET%2010-512BD4?style=flat-square&logo=dotnet&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![Licence MIT](https://img.shields.io/badge/licence-MIT-lightgrey?style=flat-square)
 
-Ce projet a été réalisé dans le cadre d'un projet académique par **Joseph PHAM**, **Alexandre HOUARD** et **Eliot OHAYON**.
+Application console en C# pour gérer les membres, les coachs, les cours et les réservations d'une salle de sport, avec une base MySQL.
 
-## 🚀 Fonctionnalités
+Projet du module Conception de bases de données, 2e année à l'ESILV (décembre 2025).
 
-L'application est divisée en deux parties principales :
+## Ce qu'on peut faire
 
-* **Espace Membre :**
-    * Inscription et connexion sécurisée.
-    * Consultation du planning des cours.
-    * Réservation de séances (avec vérification des places disponibles).
-* **Espace Administrateur :**
-    * Gestion des membres (validation des inscriptions).
-    * Gestion des coachs et du planning.
-    * Création de cours avec gestion des horaires.
-    * Statistiques et Dashboard.
+| Profil | Actions |
+|---|---|
+| Visiteur | S'inscrire, voir le planning et les statistiques |
+| Membre validé | Réserver un cours s'il reste de la place, annuler une réservation |
+| Administrateur secondaire | Traiter les demandes d'inscription |
+| Administrateur principal | Traiter les inscriptions, ajouter ou supprimer un cours, ajouter un coach |
 
-## 🛠️ Prérequis techniques
+Le menu Statistiques rassemble sept requêtes SQL, dont la participation par cours, les coachs les plus suivis et les cours sans réservation.
 
-* **Framework :** .NET 10.0 (Core)
-* **Base de données :** MySQL (MySQL Server)
-* **IDE  :** Visual Studio 2026 / VS Code
+## Base de données
 
-## ⚙️ Installation et Démarrage (IMPORTANT)
+```mermaid
+erDiagram
+    COACH ||--o{ COURS : anime
+    MEMBRE ||--o{ RESERVATION : effectue
+    COURS ||--o{ RESERVATION : concerne
+    MEMBRE {
+        int id_membre PK
+        string email UK
+        string statut_inscription
+    }
+    COURS {
+        int id_cours PK
+        string horaire
+        int capacite_max
+        int id_coach FK
+    }
+    RESERVATION {
+        int id_reservation PK
+        date date_reservation
+        int id_membre FK
+        int id_cours FK
+    }
+    COACH {
+        int id_coach PK
+        string specialite
+    }
+```
 
-Pour que l'application fonctionne correctement, il est impératif de respecter l'ordre d'installation de la base de données.
+Une table `Administrateur` séparée contient les comptes de gestion et leur rôle.
 
-### 1. Base de Données
-Assurez-vous que votre serveur MySQL est lancé. Exécutez les scripts SQL présents dans le dossier `/SQL` **strictement dans cet ordre** :
+## Lancer le projet
 
-1.  `01_creation_bdd.sql` : Crée la base de données `SalleDeSport` et les tables.
-2.  `02_insert_donnees.sql` (ou `00_reset...`) : Insère les données initiales (Comptes Admins, Coachs, Cours de test).
+Il faut le SDK .NET 10 et un serveur MySQL en local.
 
-> **Note :** Le compte administrateur par défaut est **login:** `ahouard` / **mdp:** `pass` ou **login:** `jpham` / **mdp:** `pass`.
+1. Exécute dans l'ordre les scripts du dossier `SQL` : `01_creation_bdd.sql`, `02_creation_tables.sql`, `03_creation_utilisateurs.sql` et `04_peuplement.sql`.
+2. Lance l'application :
 
-### 2. Configuration
-Vérifiez le fichier `Database.cs` ou `App.config` pour vous assurer que les identifiants de connexion MySQL correspondent aux vôtres.
+```bash
+git clone https://github.com/ELuzmog/ESILV-A2-CBD-Systeme-de-gestion-pour-une-salle-de-sport.git
+cd ESILV-A2-CBD-Systeme-de-gestion-pour-une-salle-de-sport
+dotnet run
+```
 
-### 3. Lancement
-Ouvrez le projet avec Visual Studio et lancez l'application (F5).
+Les données de test contiennent deux administrateurs principaux, `jpham` et `ahouard`, avec le mot de passe `pass`. Pour repartir de zéro, relance `00_reset_donnees.sql`. Le fichier `05_recap_requetes.sql` regroupe les requêtes du projet.
 
-## ⚠️ Notes importantes
+Les mots de passe sont stockés en clair et les identifiants MySQL sont écrits dans `Database.cs`. Cette simplification convient à un projet de cours lancé en local, à ne pas reprendre en production.
 
-* Le projet est configuré pour copier automatiquement les scripts SQL nécessaires dans le dossier de sortie lors de la compilation.
----
-© 2025 - Projet Salle de Sport
+## Auteurs
+
+Joseph Pham, Alexandre Houard et Eliot Ohayon. Le diagramme UML et le document explicatif sont à la racine du dépôt. Code sous licence [MIT](LICENSE.txt).
