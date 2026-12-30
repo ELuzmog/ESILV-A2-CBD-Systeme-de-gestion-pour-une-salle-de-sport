@@ -260,7 +260,11 @@ namespace A2_CBD_Projet
             Console.WriteLine();
 
             // Capacité maximale : la contrainte CHECK en base impose normalement une valeur > 0
-            int cap = ConsoleUtils.LireEntier("Capacité max : ");
+            int cap = 0;
+            while (cap <= 0)
+            {
+                cap = ConsoleUtils.LireEntier("Capacité max (au moins 1) : ");
+            }
 
             MySqlConnection cnx = Database.GetConnection();
             cnx.Open();

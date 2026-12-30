@@ -126,11 +126,10 @@ namespace A2_CBD_Projet
                 cmdInsert.ExecuteNonQuery();
                 Console.WriteLine("Réservation effectuée avec succès !");
             }
-            catch
+            catch (MySqlException ex) when (ex.Number == 1062)
             {
-                // Cas typique :
-                // si plus tard une contrainte d'unicité est ajoutée (membre + cours), une double réservation déclencherait une erreur
-                Console.WriteLine("Erreur lors de la réservation (Déjà réservé ?)");
+                // 1062 : contrainte UNIQUE (id_membre, id_cours) de la table Reservation
+                Console.WriteLine("Erreur : Vous avez déjà réservé ce cours.");
             }
 
             cnx.Close();
