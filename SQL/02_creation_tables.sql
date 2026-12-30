@@ -72,6 +72,10 @@ CREATE TABLE Reservation (
     date_reservation DATE,
     id_membre INT,
     id_cours INT,
+
+    -- UNIQUE : un membre ne peut réserver qu'une fois le même cours
+    UNIQUE (id_membre, id_cours),
+
     FOREIGN KEY (id_membre) REFERENCES Membre(id_membre),
     FOREIGN KEY (id_cours) REFERENCES Cours(id_cours)
 );

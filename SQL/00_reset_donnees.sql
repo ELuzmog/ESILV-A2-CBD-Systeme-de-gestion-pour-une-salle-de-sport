@@ -11,6 +11,13 @@ DELETE FROM Coach;
 DELETE FROM Membre;
 DELETE FROM Administrateur;
 
+-- DELETE ne remet pas les compteurs à zéro : sans ces lignes, les cours insérés plus bas pointeraient vers des coachs qui n'existent plus
+ALTER TABLE Reservation AUTO_INCREMENT = 1;
+ALTER TABLE Cours AUTO_INCREMENT = 1;
+ALTER TABLE Coach AUTO_INCREMENT = 1;
+ALTER TABLE Membre AUTO_INCREMENT = 1;
+ALTER TABLE Administrateur AUTO_INCREMENT = 1;
+
 -- =========================
 -- ADMINISTRATEURS
 -- =========================
